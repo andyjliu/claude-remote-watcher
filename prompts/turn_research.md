@@ -76,10 +76,11 @@ makes in Notion come back into it, marked `"edited_by": "user"`. Treat a user ed
   number behind it. Negative and null results are results, so say them plainly (e.g. "H1 not supported:
   flawed vs scrubbed cheat rate 0.14 vs 0.12, CIs overlap"). Set `outcome` to `positive`, `negative`,
   `null` or `mixed` against the checkpoint's hypothesis, or `n/a` for infrastructure steps.
-- Give every `running` checkpoint an `eta` (ISO-8601 with zone). Base it on measured progress: steps per
+- Give every `running` checkpoint an `eta`: a bare ISO-8601 timestamp with zone, such as
+  `2026-11-25T22:00-05:00`, and nothing else. Caveats go in `summary`; leave `eta` null if there is no estimate. Base it on measured progress: steps per
   hour from logs, episodes done out of total, time left on queued jobs. Do not use the Slurm time limit
   unless nothing else exists. Set `eta_as_of` to now whenever you recompute it, which is at the end of
-  every turn in which a running checkpoint exists. Also set top-level `spec_eta`: when this spec will stop
+  every turn in which a running checkpoint exists. Also set top-level `spec_eta` (same format): when this spec will stop
   needing GPUs if the remaining plan goes as expected.
 - Set `updated` to now whenever you change a checkpoint's `status`, `summary` or `result`.
 - **Spend:** route every paid API call through your ledger (`results/spend.jsonl`, or the ledger your goal

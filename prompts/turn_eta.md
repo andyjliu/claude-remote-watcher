@@ -17,9 +17,9 @@ one-line `result` (negative and null results stated plainly) and `outcome` (posi
 or n/a for infrastructure). Set `updated` to the time the handoff file gives for that node, else now. Set
 `"spec_id": "{{SPEC_ID}}"`.
 
-**In both modes:** for every `running` checkpoint recompute `eta` (ISO-8601 with zone) from measured progress:
+**In both modes:** for every `running` checkpoint recompute `eta` (a bare ISO-8601 timestamp with zone, such as `2026-11-25T22:00-05:00`, and nothing else: caveats go in `summary`, and leave `eta` null if there is no estimate) from measured progress:
 elapsed time and the fraction done from logs, or for queued work the job time limits plus the queue position.
-Use a Slurm time limit only if nothing better exists. Set `eta_as_of` to now. Set top-level `spec_eta`: when
+Use a Slurm time limit only if nothing better exists. Set `eta_as_of` to now. Set top-level `spec_eta` (same format): when
 the spec will stop needing GPUs if the remaining plan goes as expected (from the work graph and the running
 ETAs). In `refresh` mode change nothing else, and keep every field the loop or the user wrote, including
 entries marked `"edited_by": "user"`.

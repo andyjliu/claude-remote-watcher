@@ -3,6 +3,7 @@ retries 429/5xx, and has a dry-run mode that records writes to a JSONL file inst
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.request
@@ -135,7 +136,31 @@ def P_select(name: str | None) -> dict:
     return {"select": {"name": name} if name else None}
 
 
+ISO_RX = re.compile(r"\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?")
+
+
+def norm_date(v: str | None) -> str | None:
+    """An ISO-8601 string Notion accepts, or None. Loop turns sometimes write prose into date fields
+    ("training done ~2026-11-25T22:00-05:00; eval after"), and one such value fails the whole page write
+    with a 400, so take the first timestamp in the text and drop values that have none. A timestamp
+    without a zone is read as local time."""
+    if not v or not isinstance(v, str):
+        return None
+    m = ISO_RX.search(v)
+    if not m:
+        return None
+    t = m.group(0).replace(" ", "T")
+    if len(t) == 10:
+        return t
+    try:
+        d = datetime.fromisoformat(t.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return (d if d.tzinfo else d.astimezone()).isoformat()
+
+
 def P_date(iso: str | None) -> dict:
+    iso = norm_date(iso)
     return {"date": {"start": iso} if iso else None}
 
 

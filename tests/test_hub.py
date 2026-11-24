@@ -179,3 +179,16 @@ def test_read_dir_times_out_and_uses_last_good(tmp_path, monkeypatch):
     assert t1 - t0 < 1
     release.set(); time.sleep(0.1)
     assert h.read_dir("/x", {}, {}) is good and "/x" not in h._reads
+
+
+def test_P_date_normalizes_prose_and_drops_unparseable():
+    from watcher.notion import P_date
+    assert P_date("2026-11-24T02:00:00-05:00") == {"date": {"start": "2026-11-24T02:00:00-05:00"}}
+    assert P_date("training done ~2026-11-25T22:00-05:00 (12/50 updates); eval after") == \
+        {"date": {"start": "2026-11-25T22:00:00-05:00"}}
+    assert P_date("2026-11-23") == {"date": {"start": "2026-11-23"}}
+    assert P_date("2026-11-23T05:00:00Z") == {"date": {"start": "2026-11-23T05:00:00+00:00"}}
+    naive = P_date("training done ~2026-11-25 06:00 incl. resume job")["date"]["start"]
+    assert naive.startswith("2026-11-25T06:00:00") and len(naive) > 19   # zone attached
+    assert P_date("unknown until E9 answered; ~12 h after an answer") == {"date": None}
+    assert P_date(None) == {"date": None} and P_date("") == {"date": None}
