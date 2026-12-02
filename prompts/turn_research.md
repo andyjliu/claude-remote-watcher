@@ -48,10 +48,15 @@ own. These are the failures it could not handle, and they are yours to diagnose:
   to steer the deterministic fixer. Don't touch the rest. Every job you `sbatch` from this directory is
   tracked automatically, and `#WATCHER` directives in a batch script steer how it is retried. Don't
   resubmit a job the watcher already resubmitted: check `controller.log` first.
-- **Never:** read `.env` files, credentials, tokens or `~/.ssh`; use `sudo`; delete data (record what
-  should go and why, and leave it); merge, rebase, force-push, or push a default branch; cancel jobs you
+- **Never:** read `.env` files, credentials, tokens or `~/.ssh`; use `sudo`; delete data (to free disk,
+  write a prune proposal, below); merge, rebase, force-push, or push a default branch; cancel jobs you
   did not submit; run `srun`/`salloc` (they block). Installing packages is allowed only where the goal
   documents allow it.
+- **Freeing disk:** don't delete and don't ask the user to paste delete commands. Write absolute paths, one
+  per line, with `#` comment lines giving the reason, to `{{STATE}}/prune/proposals/<id>.txt` (id = letters,
+  digits, `_.-`; a new id per list). Only paths matching a configured rule pass: `watch prune {{TARGET}}` lists
+  the rules, `watch prune {{TARGET}} --check <file>` dry-runs a list. The controller posts it to the user and
+  deletes only after they approve on Slack, then notes the result in `agent_notes.md`.
 - **Network flakes** (DNS, connection timeouts, 5xx) are not blockers. Wait and retry. Auth,
   permission and rejected-push errors are real.
 - **Secrets and size:** never put secrets, raw sensitive completions or large log excerpts in notes or

@@ -17,6 +17,7 @@ from .claude_turn import REPO, render, run_turn
 from .compact import maybe_compact
 from .config import cluster_name, get, path as cfg_path
 from .report import digest, open_needs, status, table
+from .prune import Pruner
 from .research import Research
 from .slack import Slack
 from .state import State, now_iso
@@ -91,6 +92,7 @@ class Loop:
         self.turn_times: list[float] = []  # rolling-hour LLM budget
         self.esc = escalation.Escalations(self.state)
         self.research = Research(cfg, self.state, self.slack, self.my_id)
+        self.prune = Pruner(cfg, self.state, self.slack)
         self.hub = None
         if get(cfg, "hub.enabled", False):
             from .hub import Hub
@@ -491,6 +493,8 @@ class Loop:
             scope_rec = None
             if thread:
                 scope_rec = next((r for r in self.state.jobs.values() if r.get("thread_ts") == thread), None)
+            if self.prune.handle_reply(msg, text):  # approvals are checked with Slack, then run by the controller
+                p.rename(done); continue
             if self.shortcut(text, thread, scope_rec):  # no Claude turn: answer even when out of budget
                 p.rename(done); continue
             if msg.get("source") == "slack" and addr is None and not thread:
@@ -692,6 +696,7 @@ class Loop:
                 if inbound:
                     self.slack.poll_inbound()
                 self.process_inbox(budget)
+                self.prune.tick()
                 self.research_tick()
                 self.maybe_digest()
                 if time.time() > self.quota_until:

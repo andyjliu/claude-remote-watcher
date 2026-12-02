@@ -15,6 +15,8 @@
       "Edit(//{{STATE}}/CLAUDE.md)", "Write(//{{STATE}}/CLAUDE.md)",
       "Edit(//{{STATE}}/watcher.sbatch)", "Write(//{{STATE}}/watcher.sbatch)",
       "Edit(//{{STATE}}/turns/**)", "Write(//{{STATE}}/turns/**)",
+      "Edit(//{{STATE}}/prune/ledger.jsonl)", "Write(//{{STATE}}/prune/ledger.jsonl)",
+      "Edit(//{{STATE}}/prune/done/**)", "Write(//{{STATE}}/prune/done/**)",
       "Edit(//{{CONF_DIR}}/**)", "Write(//{{CONF_DIR}}/**)",
       "Edit(//{{REPO}}/**)", "Write(//{{REPO}}/**)"
     ]

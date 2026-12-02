@@ -300,6 +300,31 @@ class Slack:
                 t["cursor"] = replies[-1]["ts"]
         return n
 
+    def verify_user_message(self, ts: str | None, thread_ts: str | None, text: str) -> bool:
+        """Ask Slack whether message `ts` in our DM channel (in thread `thread_ts`, if given) was written by the
+        user and says `text` (after any cluster address). Inbox files can be written by anyone running as this
+        Unix user, so commands with real consequences (prune approvals) are confirmed here first."""
+        if not (self.enabled and ts):
+            return False
+        try:
+            ch = self._ensure_channel()
+            q = {"channel": ch, "latest": ts, "oldest": ts, "inclusive": "true", "limit": 1}
+            if thread_ts:
+                out = self._api_get("conversations.replies", {**q, "ts": thread_ts})
+            else:
+                out = self._api_get("conversations.history", q)
+        except Exception as e:  # noqa: BLE001
+            self.state.logline(f"slack verify failed: {type(e).__name__}: {e}")
+            return False
+        norm = lambda s: " ".join((s or "").split()).lower()
+        for m in out.get("messages", []):
+            if m.get("ts") != ts or not self._is_user_msg(m):
+                continue
+            _, said = self.address(m.get("text", ""))
+            if norm(said) == norm(text):
+                return True
+        return False
+
     def _is_user_msg(self, m: dict) -> bool:
         return (m.get("user") == self.user_id and not m.get("bot_id")
                 and m.get("subtype") in (None, "thread_broadcast", "file_share"))

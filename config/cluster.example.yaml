@@ -145,3 +145,22 @@ hub:
     transcripts: null
     summaries: null
     backlog_page: null         # spec pages are its "SPEC:" child pages
+
+
+# Prune: approved deletion of regenerable data (watcher/prune.py). Agents never get `rm`; they write a path list
+# to <dir>/.watcher/prune/proposals/<id>.txt, the controller checks it and posts it to Slack, and only your Slack
+# reply `approve prune <id> <hash>` (confirmed with Slack, so inbox files and `watch say` can't fake it) makes
+# the controller delete what still passes every check. With no rules nothing can be proposed.
+prune:
+  enabled: true
+  rules: []                  # e.g. in <dir>/.watcher/watcher.yaml:
+  #  - name: merged-weights   # full-match regex; named groups feed `require`
+  #    pattern: '^/data/me/proj/runs/(?P<run>[^/]+)/merged-(?P<n>\d+)$'
+  #    require: ['../checkpoint-{n}/adapter_model.safetensors']   # keep-files that must exist (non-empty), relative to the match
+  #    in_use: parent         # a live job mentioning the path's parent dir also blocks it (default); `path` = only the path itself
+  min_depth: 4               # paths with fewer components are never deleted
+  min_age_hours: 2           # skip anything modified more recently (e.g. a merge still writing)
+  max_paths_per_run: 50
+  max_gb_per_run: 500
+  approval_hours: 48         # an unapproved proposal expires after this
+  disk_cmd: null             # optional command run in the watched dir for the before/after report (last line shown)

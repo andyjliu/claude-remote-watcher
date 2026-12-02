@@ -238,6 +238,32 @@ def cmd_render(a):
     print(json.dumps({k: v for k, v in cfg.items() if not k.startswith("_")}, indent=1))
 
 
+def cmd_prune(a):
+    """Read-only view of prune rules and proposals. Approving is only possible from Slack (watcher/prune.py)."""
+    from .prune import Pruner, parse_proposal
+    cfg = config.load(Path(a.dir).resolve())
+    pr = Pruner(cfg, State(Path(cfg["_state"])))
+    if a.check:
+        paths = parse_proposal(Path(a.check).read_text())
+        ok, skipped = pr.check(paths)
+        for i in ok:
+            print(f"ok    {i['path']}  [rule {i['rule']}]")
+        for i in skipped:
+            print(f"skip  {i['path']}  ({i['why']})")
+        print(f"{len(ok)} pass, {len(skipped)} skipped. Nothing was deleted; approval happens on Slack.")
+        return
+    if a.show:
+        rec = pr.m.get(a.show)
+        if not rec:
+            sys.exit(f"no posted prune proposal {a.show!r} (proposals are posted on the watcher's next tick)")
+        print(json.dumps(rec, indent=1, default=str))
+        return
+    print(pr.describe_rules())
+    for pid, rec in sorted(pr.m.items()):
+        print(f"  {pid}: {rec.get('status')} hash {rec.get('hash')} ({len(rec.get('ok') or [])} ok, "
+              f"{(rec.get('bytes') or 0) / 1024**3:,.1f} GiB) posted {rec.get('posted')}")
+
+
 def cmd_loop(a):
     from .loop import Loop
     target = Path(a.dir).resolve()
@@ -256,6 +282,9 @@ def main(argv=None):
     p = sub.add_parser("say", help="send the watcher a message (like a Slack DM)"); p.add_argument("dir"); p.add_argument("text", nargs="+"); p.set_defaults(f=cmd_say)
     p = sub.add_parser("report", help="print the digest"); p.add_argument("dir"); p.add_argument("--slack", action="store_true"); p.set_defaults(f=cmd_report)
     p = sub.add_parser("render", help="show effective config and sbatch line"); p.add_argument("dir"); p.set_defaults(f=cmd_render)
+    p = sub.add_parser("prune", help="show prune rules/proposals, or dry-check a list (approval is Slack-only)"); p.add_argument("dir")
+    g = p.add_mutually_exclusive_group(); g.add_argument("--check", metavar="FILE", help="run every check on a path list; deletes nothing")
+    g.add_argument("--show", metavar="ID", help="full record of a posted proposal"); p.set_defaults(f=cmd_prune)
     p = sub.add_parser("_loop", help=argparse.SUPPRESS); p.add_argument("dir"); p.set_defaults(f=cmd_loop)
     a = ap.parse_args(argv)
     a.f(a)
